@@ -51,7 +51,9 @@
       central: 'central', nonCentral: 'non-central',
       prevSaros: n => `Previous eclipse of saros ${n}`, nextSaros: n => `Next eclipse of saros ${n}`,
       sky: { lens: 'Through a solar filter', naked: 'Totality: no filter, the corona', ring: 'The diamond ring',
-             below: 'The Sun is below the horizon', none: 'No eclipse at this moment' },
+             below: 'The Sun is below the horizon', none: 'No eclipse at this moment',
+             wide: 'Wide view', close: 'Close-up', wideTotal: 'Totality: the planets and the brightest stars' },
+      planets: ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'],
       curveNone: 'No eclipse here', ge: 'Greatest eclipse point', me: 'My location', point: 'Chosen point',
       near: (n, d) => `${d} km from ${n}`, at: 'at', noGL: 'This page needs WebGL 2, which this browser does not offer (or has turned off).',
       locFail: 'Your location is not available.', km: 'km', s: 's', min: 'min', h: 'h',
@@ -59,6 +61,7 @@
       notes: `
 <h2>What the globe shows</h2>
 <p>The Moon’s shadow on the Earth at the time of the slider. The darker the ground, the more of the Sun is hidden there; the umbra, where the eclipse is total, is the black spot, and the antumbra of an annular eclipse the dark one with a lighter centre. The orange lines bound the path of totality or of the ring, the dotted ones the region where the eclipse is partial. The blue lines join the places where the largest part of the Sun’s diameter covered that can be seen, the magnitude, is 0.2, 0.4, 0.6 and 0.8; they end where the eclipse is under way at sunrise or at sunset.</p>
+<p>The panel on the right shows the eclipse seen from the place: the Sun through a solar filter, the corona in totality. Its “Wide view” button widens it to 120° of sky around the Sun, with the horizon: in totality, the planets and the brightest stars come out, where they are that day.</p>
 <p>Drag to turn the globe, scroll or pinch to zoom, click to watch from a place. The keyboard: Space plays or pauses, the arrows move by a minute (by ten seconds with Shift).</p>
 <h2>The calculation</h2>
 <p>For each eclipse, the positions of the Sun and the Moon given by <a href="https://rhodesmill.org/pyephem/">PyEphem</a> become the <a href="https://eclipse.gsfc.nasa.gov/SEcat5/beselm.html">Besselian elements</a>: the Moon’s shadow described in the plane through the Earth’s centre perpendicular to the shadow axis, fitted with cubic polynomials over eight hours. Everything on the page comes from them: the shadow on the globe, the limits, the times at any place (contacts, maximum, duration), by the method of the <i>Explanatory Supplement to the Astronomical Almanac</i>. The Earth is the WGS 84 ellipsoid; heights above sea level are left out, and the edge of the Moon is a circle: its mountains and valleys move the contacts near the edge of the path by a second or two.</p>
@@ -67,7 +70,8 @@
 <p>The 452 eclipses of NASA’s catalogue are all here, with the same type and saros series. At greatest eclipse the times agree within 5 seconds, the magnitude within 0.0005 and the duration of totality or of the ring within a second. At 34 places, the contacts agree within 0.2 s with a calculation made straight from the positions of the Sun and the Moon.</p>
 <h2>Sources</h2>
 <ul>
-<li>Positions: <a href="https://rhodesmill.org/pyephem/">PyEphem</a> (B. Rhodes), and its ΔT.</li>
+<li>Positions: <a href="https://rhodesmill.org/pyephem/">PyEphem</a> (B. Rhodes), and its ΔT; the planets too.</li>
+<li>Stars: the 22 brightest of PyEphem’s catalogue, from the <a href="https://www.cosmos.esa.int/web/hipparcos">Hipparcos</a> catalogue (ESA, 1997).</li>
 <li>For checking: F. Espenak and J. Meeus, <a href="https://eclipse.gsfc.nasa.gov/SEcat5/SEcatalog.html">Five Millennium Catalog of Solar Eclipses</a>, NASA.</li>
 <li>Method: S. E. Urban and P. K. Seidelmann (eds.), <i>Explanatory Supplement to the Astronomical Almanac</i>, 3rd ed., 2013; J. Meeus, <i>Elements of Solar Eclipses 1951–2200</i>, 1989.</li>
 <li>Places and time zones: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), towns of 15,000 people or more.</li>
@@ -108,7 +112,11 @@
       central: 'centrale', nonCentral: 'non centrale',
       prevSaros: n => `Éclipse précédente du saros ${n}`, nextSaros: n => `Éclipse suivante du saros ${n}`,
       sky: { lens: 'À travers un filtre solaire', naked: 'Totalité : sans filtre, la couronne', ring: 'L’anneau de diamant',
-             below: 'Le Soleil est sous l’horizon', none: 'Pas d’éclipse en ce moment' },
+             below: 'Le Soleil est sous l’horizon', none: 'Pas d’éclipse en ce moment',
+             wide: 'Vue large', close: 'Gros plan', wideTotal: 'Totalité : les planètes et les étoiles brillantes' },
+      planets: ['Mercure', 'Vénus', 'Mars', 'Jupiter', 'Saturne'],
+      stars: { 'Rigil Kentaurus': 'Alpha du Centaure', Vega: 'Véga', Betelgeuse: 'Bételgeuse', Altair: 'Altaïr',
+               Aldebaran: 'Aldébaran', Antares: 'Antarès', Regulus: 'Régulus', Spica: 'L’Épi' },
       curveNone: 'Pas d’éclipse ici', ge: 'Point de l’éclipse maximale', me: 'Ma position', point: 'Point choisi',
       near: (n, d) => `à ${d} km de ${n}`, at: 'à', noGL: 'Cette page a besoin de WebGL 2, que ce navigateur n’offre pas (ou a désactivé).',
       locFail: 'Votre position n’est pas disponible.', km: 'km', s: 's', min: 'min', h: 'h',
@@ -116,6 +124,7 @@
       notes: `
 <h2>Ce que montre le globe</h2>
 <p>L’ombre de la Lune sur la Terre à l’heure du curseur. Plus le sol est sombre, plus le Soleil y est caché ; l’ombre, où l’éclipse est totale, est la tache noire, et l’anti-ombre d’une éclipse annulaire la tache sombre au centre plus clair. Les lignes orange bordent la bande de totalité ou de l’anneau, les pointillés la région où l’éclipse est partielle. Les lignes bleues joignent les lieux où la plus grande part du diamètre du Soleil cachée qu’on peut voir, la grandeur, vaut 0,2, 0,4, 0,6 et 0,8 ; elles s’arrêtent là où l’éclipse est en cours au lever ou au coucher du Soleil.</p>
+<p>Le panneau de droite montre l’éclipse vue du lieu : le Soleil à travers un filtre solaire, la couronne pendant la totalité. Son bouton « Vue large » l’élargit à 120° de ciel autour du Soleil, avec l’horizon : pendant la totalité, les planètes et les étoiles les plus brillantes apparaissent, là où elles sont ce jour-là.</p>
 <p>Faites glisser pour tourner le globe, utilisez la molette ou pincez pour zoomer, cliquez pour regarder depuis un lieu. Au clavier : Espace lance ou arrête, les flèches avancent ou reculent d’une minute (de dix secondes avec Maj).</p>
 <h2>Le calcul</h2>
 <p>Pour chaque éclipse, les positions du Soleil et de la Lune données par <a href="https://rhodesmill.org/pyephem/">PyEphem</a> deviennent les <a href="https://eclipse.gsfc.nasa.gov/SEcat5/beselm.html">éléments de Bessel</a> : l’ombre de la Lune décrite dans le plan qui passe par le centre de la Terre, perpendiculaire à l’axe de l’ombre, ajustée par des polynômes de degré 3 sur huit heures. Tout le reste en découle : l’ombre sur le globe, les limites, les heures en tout lieu (contacts, maximum, durée), selon la méthode de l’<i>Explanatory Supplement to the Astronomical Almanac</i>. La Terre est l’ellipsoïde WGS 84 ; l’altitude est négligée, et le bord de la Lune est un cercle : ses montagnes et ses vallées décalent d’une seconde ou deux les contacts près du bord de la bande.</p>
@@ -124,7 +133,8 @@
 <p>Les 452 éclipses du catalogue de la NASA sont toutes là, avec le même type et la même série de saros. Au maximum, les heures concordent à 5 secondes près, la grandeur à 0,0005 près et la durée de la totalité ou de l’anneau à une seconde près. En 34 lieux, les contacts concordent à 0,2 s près avec un calcul fait directement à partir des positions du Soleil et de la Lune.</p>
 <h2>Sources</h2>
 <ul>
-<li>Positions : <a href="https://rhodesmill.org/pyephem/">PyEphem</a> (B. Rhodes), et son ΔT.</li>
+<li>Positions : <a href="https://rhodesmill.org/pyephem/">PyEphem</a> (B. Rhodes), et son ΔT ; celles des planètes aussi.</li>
+<li>Étoiles : les 22 plus brillantes du catalogue de PyEphem, tirées du catalogue <a href="https://www.cosmos.esa.int/web/hipparcos">Hipparcos</a> (ESA, 1997).</li>
 <li>Vérification : F. Espenak et J. Meeus, <a href="https://eclipse.gsfc.nasa.gov/SEcat5/SEcatalog.html">Five Millennium Catalog of Solar Eclipses</a>, NASA.</li>
 <li>Méthode : S. E. Urban et P. K. Seidelmann (dir.), <i>Explanatory Supplement to the Astronomical Almanac</i>, 3<sup>e</sup> éd., 2013 ; J. Meeus, <i>Elements of Solar Eclipses 1951–2200</i>, 1989.</li>
 <li>Lieux et fuseaux horaires : <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), les villes de 15 000 habitants ou plus.</li>
@@ -568,6 +578,12 @@ void main() {
     const bright = total ? 0 : Math.max(0, Math.min(1, 1 + Math.log10(Math.max(remaining, 1e-5)) / 3.5));
     const sunF = smooth(-7, 6, altA), lowF = 1 - smooth(1, 16, altA);
     const lum = sunF * (0.05 + 0.95 * bright);
+    if (wideSky) {
+      drawWide(ctx, W, H, dpr, lum, sunF, total, diamond);
+      skyLabel(ctx, W, H, dpr, down ? L().sky.below : total ? L().sky.wideTotal : r.kind === 'none' ? L().sky.none : '',
+            `${deg(altA, 1)} · ${compass(r.az / RAD)}`);
+      return r;
+    }
     const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
     const top = mix([4, 7, 18], mix([52, 112, 196], [40, 62, 120], lowF * 0.7), lum);
     let low = mix([10, 15, 34], mix([140, 186, 230], [222, 146, 88], lowF), lum);
@@ -628,19 +644,159 @@ void main() {
         ctx.beginPath(); ctx.arc(cx, cy, LR, 0, TAU); ctx.stroke();
       }
     }
+    skyLabel(ctx, W, H, dpr, text, `${deg(altA, 1)} · ${compass(r.az / RAD)}`);
+    return r;
+  }
+  // what the view is, top left; the Sun's height and direction, bottom right
+  function skyLabel(ctx, W, H, dpr, text, dir) {
     ctx.font = `600 ${12 * dpr}px system-ui, sans-serif`;
     if (text) {
       const w = ctx.measureText(text).width;
       ctx.fillStyle = 'rgba(8, 11, 20, .72)'; round(ctx, 7 * dpr, 7 * dpr, w + 14 * dpr, 22 * dpr, 11 * dpr); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillText(text, 14 * dpr, 22.5 * dpr);
     }
-    // the Sun's height and direction, bottom right
-    const dir = `${deg(altA, 1)} · ${compass(r.az / RAD)}`;
     ctx.font = `${11.5 * dpr}px system-ui, sans-serif`;
     const w2 = ctx.measureText(dir).width;
     ctx.fillStyle = 'rgba(8, 11, 20, .6)'; round(ctx, W - w2 - 21 * dpr, H - 27 * dpr, w2 + 14 * dpr, 20 * dpr, 10 * dpr); ctx.fill();
     ctx.fillStyle = '#dfe6f5'; ctx.fillText(dir, W - w2 - 14 * dpr, H - 13 * dpr);
-    return r;
+  }
+
+  // ---- The wide view: the sky around the Sun, 120° across, with the horizon, and the planets and the
+  // brightest stars when the sky is dark enough to show them ----
+  // Every body is placed with the hour angle of the shadow axis, which is the Sun's to a hundredth of a
+  // degree: its own hour angle is that one plus the difference of right ascensions. The planets are those
+  // of the eclipse's t0 (data/eclipses.js: they move less than a quarter of a degree in three hours); the
+  // stars are carried from J2000 to the date by precession.
+  let wideSky = false, skyBuf = null;
+  const wideBtn = $('#skyWide');
+  function wideLabel() {
+    wideBtn.textContent = wideSky ? L().sky.close : L().sky.wide;
+    wideBtn.classList.toggle('active', wideSky); $('#skyBox').classList.toggle('wide', wideSky);
+  }
+  wideBtn.addEventListener('click', () => { wideSky = !wideSky; wideLabel(); dirty = true; });
+  const WIDE = 120 * RAD;
+  function altaz(phi, h, dec) {
+    const sp = Math.sin(phi), cp = Math.cos(phi), sd = Math.sin(dec), cd = Math.cos(dec), ch = Math.cos(h);
+    return [Math.asin(Math.max(-1, Math.min(1, sp * sd + cp * cd * ch))), Math.atan2(-cd * Math.sin(h), sd * cp - cd * ch * sp)];
+  }
+  function precess(ra, dec, jd) {
+    // J2000 to the date (J. Meeus, Astronomical Algorithms, 21.2 to 21.4), radians
+    const T = (jd - 2451545) / 36525, as = RAD / 3600;
+    const z0 = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T * T * T) * as;
+    const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T * T * T) * as;
+    const th = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T * T * T) * as;
+    const A = Math.cos(dec) * Math.sin(ra + z0);
+    const B = Math.cos(th) * Math.cos(dec) * Math.cos(ra + z0) - Math.sin(th) * Math.sin(dec);
+    const C = Math.sin(th) * Math.cos(dec) * Math.cos(ra + z0) + Math.cos(th) * Math.sin(dec);
+    return [Math.atan2(A, B) + z, Math.asin(Math.max(-1, Math.min(1, C)))];
+  }
+  const apparent = a => a + refraction(a / RAD) * RAD;
+  const vec = (alt, az) => [Math.cos(alt) * Math.sin(az), Math.cos(alt) * Math.cos(az), Math.sin(alt)];
+  function skyBodies(b) {
+    const h0 = b.mu + P.lam, aSun = (E.sky[0] + 0.0411 * t) * RAD;
+    const jd = E.t0 / 864e5 + 2440587.5 + t / 24;
+    const out = [];
+    for (let i = 0; i < 5; i++) {
+      const [alt, az] = altaz(P.phi, h0 + aSun - E.sky[1 + 3 * i] * RAD, E.sky[2 + 3 * i] * RAD);
+      out.push({ name: L().planets[i], alt: apparent(alt), az, mag: E.sky[3 + 3 * i], planet: true });
+    }
+    for (const [name, ra0, dec0, mag] of window.BRIGHT_STARS || []) {
+      const [ra, dec] = precess(ra0 * RAD, dec0 * RAD, jd);
+      const [alt, az] = altaz(P.phi, h0 + aSun - ra, dec);
+      out.push({ name: (L().stars || {})[name] || name, alt: apparent(alt), az, mag });
+    }
+    return out.sort((p, q) => p.mag - q.mag);
+  }
+  function drawWide(ctx, W, H, dpr, lum, sunF, total, diamond) {
+    const b = ECL.at(E, t);
+    const [sa0, saz] = altaz(P.phi, b.mu + P.lam, b.d), sa = apparent(sa0);
+    // the view: centred on the Sun, or above it when it is low, the zenith up; stereographic
+    const f = vec(Math.max(sa, 10 * RAD), saz);
+    let rgt = [f[1], -f[0], 0];
+    const n = Math.hypot(rgt[0], rgt[1]);
+    rgt = n < 1e-6 ? [1, 0, 0] : [rgt[0] / n, rgt[1] / n, 0];
+    const up = [rgt[1] * f[2] - rgt[2] * f[1], rgt[2] * f[0] - rgt[0] * f[2], rgt[0] * f[1] - rgt[1] * f[0]];
+    const S = W / 2 / (2 * Math.tan(WIDE / 4));
+    const proj = v => {
+      const c = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+      if (c < -0.3) return null;
+      const k = 2 / (1 + c);
+      return [W / 2 + S * k * (v[0] * rgt[0] + v[1] * rgt[1] + v[2] * rgt[2]), H / 2 - S * k * (v[0] * up[0] + v[1] * up[1] + v[2] * up[2])];
+    };
+    // the sky and the ground, a pixel in four, then smoothed; the ground blends into the sky over a pixel
+    const bw = Math.ceil(W / 4), bh = Math.ceil(H / 4), pix = W / bw / S;
+    if (!skyBuf) skyBuf = document.createElement('canvas');
+    if (skyBuf.width !== bw || skyBuf.height !== bh) { skyBuf.width = bw; skyBuf.height = bh; }
+    const bctx = skyBuf.getContext('2d'), img = bctx.createImageData(bw, bh), px = img.data;
+    const lowF = 1 - smooth(1, 16, sa / RAD), glow = (total || diamond) ? 0.5 * sunF : 0;
+    const mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k];
+    const top = mix([4, 7, 18], mix([52, 112, 196], [40, 62, 120], lowF * 0.7), lum);
+    const low = mix(mix([10, 15, 34], mix([140, 186, 230], [222, 146, 88], lowF), lum), [190, 116, 66], glow);
+    const soil = [8 + 36 * lum, 11 + 56 * lum, 15 + 30 * lum];
+    const sun = vec(sa, saz);
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+      const X = ((i + 0.5) * W / bw - W / 2) / S, Y = (H / 2 - (j + 0.5) * H / bh) / S, q = X * X + Y * Y;
+      const a = (4 - q) / (4 + q), c = 4 / (4 + q);
+      const v = [a * f[0] + c * (X * rgt[0] + Y * up[0]), a * f[1] + c * (X * rgt[1] + Y * up[1]), a * f[2] + c * (X * rgt[2] + Y * up[2])];
+      const h = Math.asin(v[2]);
+      let col = mix(low, top, Math.sqrt(Math.min(1, Math.max(0, h) / (40 * RAD))));
+      const g = lum * Math.exp(-(1 - (v[0] * sun[0] + v[1] * sun[1] + v[2] * sun[2])) * 300) * 0.9;
+      col = mix(mix(col, [255, 246, 222], g), soil, Math.min(1, Math.max(0, 0.5 - h / pix)));
+      const o = 4 * (j * bw + i);
+      px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = 255;
+    }
+    bctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(skyBuf, 0, 0, W, H);
+    // the horizon and the cardinal points
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + 0.2 * (1 - lum)})`; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+    let pen = false;
+    for (let az = 0; az <= 360; az += 1) {
+      const q = proj(vec(0, az * RAD));
+      if (q) { if (pen) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); pen = true; } else pen = false;
+    }
+    ctx.stroke();
+    ctx.font = `600 ${10.5 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 255, 255, .6)';
+    const POINTS = lang === 'fr' ? ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    POINTS.forEach((name, k) => {
+      const q = proj(vec(0, k * 45 * RAD));
+      if (q && q[0] > 10 * dpr && q[0] < W - 10 * dpr && q[1] > 0 && q[1] < H) ctx.fillText(name, q[0], q[1] + 13 * dpr);
+    });
+    ctx.textAlign = 'left';
+    // the Sun: the corona around the Moon in totality, a bright disc otherwise (larger than it is)
+    const sq = proj(sun), R = 6 * dpr;
+    if (sq && sa > -1 * RAD) {
+      if (total || diamond) {
+        if (corona.complete && corona.naturalWidth) {
+          const k = R / CORONA_SUN, Sz = corona.naturalWidth * k;
+          ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = total ? 1 : 0.55;
+          ctx.translate(sq[0], sq[1]); ctx.rotate(0.5); ctx.drawImage(corona, -Sz / 2, -Sz / 2, Sz, Sz); ctx.restore();
+        }
+        ctx.fillStyle = '#020306'; ctx.beginPath(); ctx.arc(sq[0], sq[1], R, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = '#fff8e2'; ctx.beginPath(); ctx.arc(sq[0], sq[1], R, 0, TAU); ctx.fill();
+      }
+    }
+    // the planets and the stars bright enough for the sky: all of them in totality, Venus alone when
+    // nearly all the Sun is hidden; at night, all of them too
+    const limit = total || lum < 0.03 ? 1.6 : diamond || lum < 0.08 ? 1 : lum < 0.2 ? -3 : -9;
+    // names stay clear of the labels, top and bottom
+    const boxes = [[0, 0, W, 32 * dpr], [0, H - 32 * dpr, W, H]];
+    ctx.font = `${10.5 * dpr}px system-ui, sans-serif`;
+    for (const o of skyBodies(b)) {
+      if (o.mag > limit || o.alt < 0) continue;
+      const q = proj(vec(o.alt, o.az));
+      if (!q || q[0] < -5 || q[0] > W + 5 || q[1] < -5 || q[1] > H + 5) continue;
+      const rad = Math.max(0.9, 2.4 - 0.45 * o.mag) * dpr;
+      ctx.fillStyle = o.planet ? '#ffe7b0' : '#e8efff';
+      ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, TAU); ctx.fill();
+      const w = ctx.measureText(o.name).width, x = q[0] + rad + 3 * dpr, y = q[1] + 3.5 * dpr;
+      const box = [x, y - 10 * dpr, x + w, y + 2 * dpr];
+      if (x + w > W - 4 * dpr || boxes.some(c => c[0] < box[2] && box[0] < c[2] && c[1] < box[3] && box[1] < c[3])) continue;
+      boxes.push(box);
+      ctx.fillStyle = o.planet ? 'rgba(255, 231, 176, .9)' : 'rgba(232, 239, 255, .75)';
+      ctx.fillText(o.name, x, y);
+    }
   }
   function compass(az) {
     const fr = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
@@ -1120,7 +1276,7 @@ void main() {
     search.placeholder = L().search;
     $('#locate').title = L().locate; $('#locate').setAttribute('aria-label', L().locate);
     $('#langBtn').textContent = lang === 'fr' ? 'EN' : 'FR';
-    fillSpeeds(); setPlaying(playing);
+    wideLabel(); fillSpeeds(); setPlaying(playing);
     if (place) {
       if (place.kind === 'city' && PL) place = Object.assign(cityPlace(place.i), {});
       else if (place.kind !== 'city') place = pointPlace(place.lat, place.lon, place.kind);

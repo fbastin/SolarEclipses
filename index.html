@@ -109,6 +109,9 @@
   #placeSub { color: var(--muted); font-size: 12.5px; }
   #hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
   #sky { width: 100%; height: 190px; display: block; border-radius: 10px; margin-top: 8px; }
+  #skyBox { position: relative; }
+  #skyBox.wide #sky { height: 260px; }
+  #skyWide { position: absolute; left: 7px; bottom: 7px; padding: 2px 9px; font-size: 12px; background: rgba(8, 11, 20, 0.6); }
   #curve { width: 100%; height: 86px; display: block; margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
   th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 0 0 2px; }
@@ -218,7 +221,7 @@
   </section>
   <section>
     <h2 data-t="skyTitle">The eclipse seen from there</h2>
-    <canvas id="sky"></canvas>
+    <div id="skyBox"><canvas id="sky"></canvas><button id="skyWide" type="button">Wide view</button></div>
     <canvas id="curve"></canvas>
     <p id="localNote"></p>
     <table id="contacts"></table>

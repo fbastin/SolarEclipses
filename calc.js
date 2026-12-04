@@ -25,7 +25,7 @@
   // The eclipses of data/eclipses.js, ready to use: t0 in milliseconds, the times in hours since t0.
   function prepare(list) {
     return list.map((r, i) => ({ i, date: r.date, t0: Date.parse(r.t0), tm: r.tm, saros: r.saros, dt: r.dt,
-                                 el: r.el, range: [-4, 4] }));
+                                 el: r.el, sky: r.sky, range: [-4, 4] }));
   }
 
   // The elements at time t, and how fast x, y, d and μ change (per hour).

@@ -29,6 +29,7 @@ import math, json, sys, datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
 import ephem
+import ephem.stars
 import numpy as np
 
 AU = 149597870.7                                  # km
@@ -37,6 +38,9 @@ R_SUN = math.radians(959.63 / 3600) * AU / A      # the Sun's radius, in Earth r
 K1 = 0.2725076
 E2 = 0.00669438                                   # the square of the Earth's eccentricity
 SUN, MOON = ephem.Sun(), ephem.Moon()
+PLANETS = [ephem.Mercury(), ephem.Venus(), ephem.Mars(), ephem.Jupiter(), ephem.Saturn()]
+STAR_MAG = 1.5                                    # the stars of the sky view: as bright as this, or brighter
+STAR_DUPLICATES = {'Agena', 'Formalhaut', 'Adara'}  # other spellings or names of Hadar, Fomalhaut, Adhara
 GW = ephem.Observer(); GW.lat = GW.lon = '0'; GW.pressure = 0
 START, END = '1901/1/1', '2101/1/1'
 REF_LUNATION, REF_SAROS = 300, 139                # 2024 April 8: lunation 300 (Meeus' numbering), saros 139
@@ -99,6 +103,31 @@ def saros(lunation):
     return REF_SAROS + (b - 223 if b > 111 else b)
 
 
+def sky(t0):
+    """For the sky view, at t0: the Sun's right ascension, then the right ascension, declination and
+    magnitude of Mercury, Venus, Mars, Jupiter and Saturn (apparent, geocentric, of the date; degrees)."""
+    SUN.compute(t0)
+    out = [round(math.degrees(SUN.g_ra), 3)]
+    for p in PLANETS:
+        p.compute(t0)
+        out += [round(math.degrees(p.g_ra), 2), round(math.degrees(p.g_dec), 2), round(p.mag, 1)]
+    return out
+
+
+def stars():
+    """The brightest stars of PyEphem's catalogue (from Hipparcos): name, right ascension and declination
+    (J2000, degrees) and magnitude, brightest first."""
+    out = []
+    for name in ephem.stars.stars:
+        if name in STAR_DUPLICATES:
+            continue
+        s = ephem.star(name)
+        s.compute('2000/1/1.5', epoch='2000')
+        if s.mag <= STAR_MAG:
+            out.append([name, round(math.degrees(s.a_ra), 3), round(math.degrees(s.a_dec), 3), round(s.mag, 2)])
+    return sorted(out, key=lambda r: r[3])
+
+
 def find():
     out = []
     nm = ephem.next_new_moon(START)
@@ -118,7 +147,8 @@ def find():
                 dt = ephem.delta_t(ephem.Date(tm))
                 out.append({'date': ephem.Date(tm).datetime().strftime('%Y-%m-%d'),
                             't0': h.strftime('%Y-%m-%dT%H:00:00Z'),
-                            'tm': round((tm - t0) * 24, 6), 'saros': saros(lunation), 'dt': round(dt, 1), 'el': el, 'err': err})
+                            'tm': round((tm - t0) * 24, 6), 'saros': saros(lunation), 'dt': round(dt, 1), 'el': el,
+                            'sky': sky(t0), 'err': err})
         nm = ephem.next_new_moon(nm + 1)
     return out
 
@@ -126,12 +156,18 @@ def find():
 def main():
     found = find()
     path = Path(__file__).resolve().parent.parent / 'data' / 'eclipses.js'
-    lines = [json.dumps({k: e[k] for k in ('date', 't0', 'tm', 'saros', 'dt', 'el')}, separators=(',', ':')) for e in found]
+    lines = [json.dumps({k: e[k] for k in ('date', 't0', 'tm', 'saros', 'dt', 'el', 'sky')}, separators=(',', ':')) for e in found]
     path.write_text('// Made by tools/besselian.py: do not edit by hand.\n'
                     '// Every solar eclipse from 1901 to 2100: its date (of greatest eclipse, UT), t0 (UT), greatest\n'
                     '// eclipse in hours since t0, its saros series, PyEphem\'s ΔT in seconds, and its Besselian\n'
-                    '// elements: x, y, d, mu, l1, l2 (four coefficients each, t in hours since t0), then tan f1, tan f2.\n'
-                    'window.ECLIPSES = [\n' + ',\n'.join(lines) + '\n];\n', encoding='utf-8')
+                    '// elements: x, y, d, mu, l1, l2 (four coefficients each, t in hours since t0), then tan f1, tan f2;\n'
+                    '// sky, at t0: the Sun\'s right ascension, then the right ascension, declination and magnitude of\n'
+                    '// Mercury, Venus, Mars, Jupiter and Saturn (degrees, apparent, of the date).\n'
+                    'window.ECLIPSES = [\n' + ',\n'.join(lines) + '\n];\n'
+                    '// The stars brighter than magnitude ' + str(STAR_MAG) + ' (PyEphem\'s catalogue, from Hipparcos): name,\n'
+                    '// right ascension and declination (J2000, degrees), magnitude.\n'
+                    'window.BRIGHT_STARS = ' + json.dumps(stars(), separators=(',', ':'), ensure_ascii=False) + ';\n',
+                    encoding='utf-8')
     print(f'{len(found)} eclipses, largest fitting error {max(e["err"] for e in found):.1e} Earth radii; wrote {path}')
 
 
