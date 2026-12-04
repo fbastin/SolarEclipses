@@ -2,6 +2,10 @@
 
 Every solar eclipse from 1901 to 2100 on a globe: the Moon's shadow crossing the Earth, the path of totality or of the ring, and the eclipse seen from any place, with its times.
 
+[![Screenshot: the eclipse of 8 April 2024 seen from Montreal, 40 minutes before totality there](screenshot.jpg)](https://fbastin.github.io/SolarEclipses/)
+
+**[Live demo](https://fbastin.github.io/SolarEclipses/)** — or serve the folder yourself (see below).
+
 - **The globe** (WebGL): the Moon's shadow at any moment, the darkness of each point computed from the part of the Sun hidden there; the limits of the path and its central line with the time every 10 minutes (UT), the limits of the partial eclipse, and lines of equal magnitude where the maximum can be seen. Drag to turn it, scroll or pinch to zoom, or watch it from the Sun
 - **A place**: search 34,000 towns, click the globe, or use your location. The sky seen from there (through a solar filter, the corona at totality, the diamond ring, the horizon when the Sun is low), how much of the Sun is hidden from start to end, and the times of the contacts in local time and in UT, with the Sun's height, the magnitude, the duration of totality or of the ring and the distance from the central line
 - **The eclipse as a whole**: type, greatest eclipse (time, place, gamma, magnitude, duration, path width), when the penumbra and the umbra touch the Earth, the saros series and the previous and next eclipses in it
@@ -9,7 +13,7 @@ Every solar eclipse from 1901 to 2100 on a globe: the Moon's shadow crossing the
 - **The fundamental plane**: the Earth seen along the shadow axis, where the Besselian elements live: the axis's track with the hours, the penumbra and the umbra, and the place carried along by the Earth's turning
 - In English and in French: `?lang=en` or `?lang=fr` in the URL, otherwise the FR/EN button's last choice, otherwise the browser's language. `?e=2024-04-08` opens an eclipse, `&p=` a town (its GeoNames id in base 36)
 
-Open it through a web server, not straight from the disk (the browser then refuses the Earth's imagery to WebGL):
+To run it yourself, open it through a web server, not straight from the disk (the browser then refuses the Earth's imagery to WebGL):
 
     python3 -m http.server   # then http://localhost:8000/
 
