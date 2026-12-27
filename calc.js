@@ -116,8 +116,9 @@
   // The eclipse at place p: its contacts (c1 start, c2 and c3 the total or annular phase, c4 end),
   // its maximum, in hours since t0, and the Sun's height at those times. null: no eclipse here.
   // Sunrise and sunset during the eclipse (the Sun's top edge on the horizon, with the usual
-  // allowance for refraction, −0.833°) are in rise and set; vt, vmag and vhid are the best moment
-  // that can be seen (the maximum, or sunrise or sunset), with its magnitude and part hidden.
+  // allowance for refraction, −0.833°) are in rise and set; vt, vmag, vhid and vkind are the best
+  // moment that can be seen (the maximum, or sunrise or sunset), with its magnitude, part hidden and
+  // kind: 'partial' where the total or annular phase comes with the Sun below the horizon.
   function circumstances(E, p) {
     const lo = E.range[0], hi = E.range[1], step = 1 / 30;
     const f1 = t => gap(E, p, t);
@@ -155,7 +156,7 @@
       for (const t of cands) { const s = local(E, p, t); if (!best || s.m < best.m) best = s; }
       if (best) c.vt = best.t;
     }
-    if (c.vt !== null) { const s = local(E, p, c.vt); c.vmag = Math.max(0, s.mag); c.vhid = s.hid; }
+    if (c.vt !== null) { const s = local(E, p, c.vt); c.vmag = Math.max(0, s.mag); c.vhid = s.hid; c.vkind = s.kind === 'none' ? 'partial' : s.kind; }
     return c;
   }
 
@@ -168,7 +169,7 @@
     const zeta = (-B + Math.sqrt(disc)) / (2 * A);
     const Z = eta * c + zeta * s, R = zeta * c - eta * s;
     let lon = (Math.atan2(xi, R) - b.mu) / RAD;
-    lon = ((lon + 540) % 360) - 180;
+    lon -= 360 * Math.round(lon / 360);
     const lat = Math.atan(Math.tan(Math.atan2(Z, Math.hypot(xi, R))) * KF) / RAD;
     return { lat, lon, zeta };
   }
@@ -189,21 +190,40 @@
     return toGeo(b, b.x / D * r, b.y / D * r) || { lat: NaN, lon: NaN, zeta: 0 };
   }
 
-  // The edge of the penumbra (pen) or of the umbra, on the Earth at time t: n points, null where
-  // the edge misses the Earth.
+  // The curve p(u) on the Earth for u from a to z, every step, up to the very points where it comes onto
+  // the Earth and leaves it, at sunrise or at sunset. The last hundreds of km there go by in a tiny part
+  // of a step (as the square root of u): four points more, closer and closer to the end. p gives null
+  // off the Earth, and so does the list.
+  function track(p, a, z, step) {
+    const out = [p(a)], n = Math.ceil((z - a) / step - 1e-9);
+    for (let i = 1, u = a; i <= n; i++) {
+      const v = Math.min(z, a + i * step), was = out[out.length - 1], now = p(v);
+      if (!was !== !now) {
+        const last = now ? v : u, end = [];
+        let on = last, off = now ? u : v;
+        for (let k = 0; k < 45; k++) { const m = (on + off) / 2; if (p(m)) on = m; else off = m; }
+        for (let k = 0; k < 4; k++) end.push(p(on + (last - on) * (k / 4) ** 2));
+        out.push(...(now ? end : end.reverse()));
+      }
+      out.push(now); u = v;
+    }
+    return out;
+  }
+
+  // The edge of the penumbra (pen) or of the umbra, on the Earth at time t: n points around it, and
+  // those where it crosses the edge of the Earth's disc; null where it misses the Earth.
   function edge(E, t, n, pen) {
-    const b = at(E, t), pts = [];
-    for (let i = 0; i < n; i++) {
-      const th = 2 * Math.PI * i / n, ct = Math.cos(th), st = Math.sin(th);
+    const b = at(E, t);
+    return track(th => {
+      const ct = Math.cos(th), st = Math.sin(th);
       let r = pen ? b.l1 : umbra(b.l2).r, g = null;
       for (let k = 0; k < 3; k++) {
         g = toGeo(b, b.x + r * ct, b.y + r * st);
         if (!g) break;
         r = pen ? b.l1 - g.zeta * b.tf1 : umbra(b.l2 - g.zeta * b.tf2).r;
       }
-      pts.push(g);
-    }
-    return pts;
+      return g;
+    }, 0, 2 * Math.PI, 2 * Math.PI / n).slice(0, -1);
   }
 
   // The centre of the shadow on the Earth at time t (where the axis meets the ground), or null.
@@ -235,17 +255,36 @@
   // of the penumbra, pen) where it is tangent to its own motion over the ground. null: off the Earth.
   function limitPoint(E, t, side, pen) {
     const b = at(E, t), sd = Math.sin(b.d), cd = Math.cos(b.d);
-    let xi = b.x, eta = b.y, zeta = nearest(b).zeta || 0, g = null;
-    for (let it = 0; it < 5; it++) {
+    // the tangent point in the plane, for a ground at height zeta that moves as it does at (xi, eta)
+    const tangent = (xi, eta, zeta) => {
       const vx = b.dx - b.dmu * (zeta * cd - eta * sd), vy = b.dy - (b.dmu * xi * sd - zeta * b.dd);
       const n = Math.hypot(vx, vy) || 1;
       const r = pen ? b.l1 - zeta * b.tf1 : umbra(b.l2 - zeta * b.tf2).r;
-      xi = b.x - side * vy / n * r; eta = b.y + side * vx / n * r;
+      return [b.x - side * vy / n * r, b.y + side * vx / n * r];
+    };
+    let xi = b.x, eta = b.y, g = null;
+    if (pen) {
+      let zeta = nearest(b).zeta || 0;
+      for (let it = 0; it < 5; it++) {
+        [xi, eta] = tangent(xi, eta, zeta);
+        g = toGeo(b, xi, eta);
+        if (!g) return null;
+        zeta = g.zeta;
+      }
+    } else {
+      // zeta by bisection, from the horizon (lo) up: with the Sun low, going from one zeta to the next
+      // as above steps off the Earth hundreds of km before the limit does
+      let lo = b.y * sd * cd * (1 - KF) / (cd * cd + KF * sd * sd), hi = 1.01;
+      const at3 = zeta => { [xi, eta] = [b.x, b.y]; for (let k = 0; k < 3; k++) [xi, eta] = tangent(xi, eta, zeta); };
+      for (let it = 0; it < 45; it++) {
+        const zeta = (lo + hi) / 2;
+        at3(zeta);
+        if (xi * xi + (zeta * cd - eta * sd) ** 2 + KF * (eta * cd + zeta * sd) ** 2 < 1) lo = zeta; else hi = zeta;
+      }
+      at3(lo);
       g = toGeo(b, xi, eta);
-      if (!g) return null;
-      zeta = g.zeta;
     }
-    return { lat: g.lat, lon: g.lon, t };
+    return g && { lat: g.lat, lon: g.lon, t };
   }
 
   // The lines of the map, every 20 seconds: the northern and southern limits of the path and its
@@ -254,12 +293,10 @@
     if (E._lines) return E._lines;
     const s = span(E), out = { north: [], south: [], central: [], penN: [], penS: [] }, step = 1 / 180;
     if (s.umb) {
-      for (let t = s.umb[0]; t <= s.umb[1] + 1e-9; t += step) {
-        out.north.push(limitPoint(E, t, 1, false));
-        out.south.push(limitPoint(E, t, -1, false));
-        const c = centre(E, t);
-        out.central.push(c && { lat: c.lat, lon: c.lon, t });
-      }
+      const along = p => track(p, s.umb[0], s.umb[1], step);
+      out.north = along(t => limitPoint(E, t, 1, false));
+      out.south = along(t => limitPoint(E, t, -1, false));
+      out.central = along(t => { const c = centre(E, t); return c && { lat: c.lat, lon: c.lon, t }; });
     }
     for (let t = s.pen[0]; t <= s.pen[1] + 1e-9; t += step) {
       out.penN.push(limitPoint(E, t, 1, true));
@@ -343,21 +380,26 @@
     return out;
   }
 
-  // The shortest distance from point a to a line of points (null: gaps), in km; null if it has none.
-  function toLine(a, pts) {
-    const ca = Math.cos(a.lat * RAD), X = q => { let d = q.lon - a.lon; d -= 360 * Math.round(d / 360); return d * ca * 111.195; };
+  // The point of a line of points (null: gaps) nearest to point a: its distance (km) and how far north
+  // of it a is (degrees of latitude; negative: south). null if the line has no segment. With vectors on
+  // the sphere: no longitude to wrap, and as good far from the line as near it.
+  function nearestOn(a, pts) {
+    const vec = q => { const c = Math.cos(q.lat * RAD); return [c * Math.cos(q.lon * RAD), c * Math.sin(q.lon * RAD), Math.sin(q.lat * RAD)]; };
+    const A = vec(a);
     let best = null;
     for (let i = 0; i + 1 < pts.length; i++) {
-      const p = pts[i], q = pts[i + 1];
-      if (!p || !q) continue;
-      const px = X(p), py = (p.lat - a.lat) * 111.195, qx = X(q), qy = (q.lat - a.lat) * 111.195;
-      const dx = qx - px, dy = qy - py, l2 = dx * dx + dy * dy;
-      const u = l2 ? Math.max(0, Math.min(1, -(px * dx + py * dy) / l2)) : 0;
-      const d = Math.hypot(px + u * dx, py + u * dy);
-      if (best === null || d < best) best = d;
+      if (!pts[i] || !pts[i + 1]) continue;
+      const p = vec(pts[i]), q = vec(pts[i + 1]), x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], l2 = x * x + y * y + z * z;
+      const u = l2 ? Math.max(0, Math.min(1, ((A[0] - p[0]) * x + (A[1] - p[1]) * y + (A[2] - p[2]) * z) / l2)) : 0;
+      const fx = p[0] + u * x, fy = p[1] + u * y, fz = p[2] + u * z, n = Math.hypot(fx, fy, fz);
+      const d = Math.hypot(fx / n - A[0], fy / n - A[1], fz / n - A[2]);
+      if (best === null || d < best.d) best = { d, lat: Math.asin(fz / n) / RAD };
     }
-    return best;
+    return best && { km: 2 * 6371 * Math.asin(Math.min(1, best.d / 2)), north: a.lat - best.lat };
   }
+
+  // The shortest distance from point a to a line of points, in km; null if the line has no segment.
+  function toLine(a, pts) { const n = nearestOn(a, pts); return n && n.km; }
 
   // The great-circle distance between two points, in km.
   function km(a, b) {
@@ -367,6 +409,6 @@
   }
 
   const ECL = { RAD, KF, H0, prepare, at, place, local, gap, circumstances, toGeo, nearest, edge, centre, span,
-                limitPoint, lines, summary, magnitudeMap, toLine, km, hidden, solve, least, umbra };
+                limitPoint, lines, summary, magnitudeMap, nearestOn, toLine, km, hidden, solve, least, umbra };
   if (typeof module !== 'undefined' && module.exports) module.exports = ECL; else root.ECL = ECL;
 })(typeof window !== 'undefined' ? window : this);

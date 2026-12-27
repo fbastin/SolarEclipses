@@ -509,15 +509,13 @@ void main() {
       ctx.fillStyle = '#ffb15e';
       const here = place && place.kind !== 'ge' ? project(place.lat, place.lon) : null;
       let lastLab = here && here.vis ? { x: here.x + 30, y: here.y } : null;
-      for (const p of lines.central) {
-        if (!p) continue;
-        const m = Math.round(ms(E, p.t) / 60000);
-        if (Math.abs(ms(E, p.t) / 60000 - m) > 1 / 6 || m % 10) continue;
-        const s = project(p.lat, p.lon);
-        if (!s.vis) continue;
+      const umb = ECL.span(E).umb;
+      if (umb) for (let m = Math.ceil(ms(E, umb[0]) / 600e3) * 10; m * 60e3 <= ms(E, umb[1]); m += 10) {
+        const h = (m * 60e3 - E.t0) / 3600e3, c = ECL.centre(E, h), s = c && project(c.lat, c.lon);
+        if (!s || !s.vis) continue;
         ctx.beginPath(); ctx.arc(s.x, s.y, 2.4, 0, TAU); ctx.fill();
         if (m % 30 === 0 && (!lastLab || Math.hypot(s.x - lastLab.x, s.y - lastLab.y) > 60) && (!here || !here.vis || Math.hypot(s.x - here.x - 30, s.y - here.y) > 60)) {
-          label(clock(E, p.t, 'UTC', false), s.x, s.y, '#ffd9a8');
+          label(clock(E, h, 'UTC', false), s.x, s.y, '#ffd9a8');
           ctx.fillStyle = '#ffb15e'; lastLab = s;
         }
       }
@@ -934,7 +932,7 @@ void main() {
         delete window.PLACES;
         ok(PL);
       };
-      s.onerror = ko;
+      s.onerror = e => { plLoading = null; s.remove(); ko(e); };   // the next call tries again
       document.head.appendChild(s);
     });
     return plLoading;
@@ -980,7 +978,7 @@ void main() {
   let found = [], sel = -1;
   function doSearch() {
     const q = fold(search.value.trim());
-    if (q.length < 2) { results.hidden = true; return; }
+    if (q.length < 2) { found = []; sel = -1; results.hidden = true; return; }
     loadPlaces().then(() => {
       if (fold(search.value.trim()) !== q) return;
       found = [];
@@ -990,15 +988,16 @@ void main() {
       results.innerHTML = found.length ? found.map((i, j) => `<li data-j="${j}"${j === sel ? ' class="on"' : ''}>${esc(cityName(i))} <small>${esc([PL.admins[PL.adm[i]], country(PL.cc[i])].filter(Boolean).join(', '))}</small></li>`).join('')
         : `<li class="muted">—</li>`;
       results.hidden = false;
-    });
+    }).catch(() => { found = []; sel = -1; results.hidden = true; });
   }
   function pick(j) {
     if (j < 0 || j >= found.length) return;
     setPlace(cityPlace(found[j]), true);
+    found = []; sel = -1;
     search.value = ''; results.hidden = true; search.blur();
   }
   search.addEventListener('input', doSearch);
-  search.addEventListener('focus', () => { loadPlaces(); });
+  search.addEventListener('focus', () => { loadPlaces().catch(() => null); });
   search.addEventListener('keydown', ev => {
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       ev.preventDefault();
@@ -1023,7 +1022,8 @@ void main() {
     if (glOK) { buildPath(); startMagnitudes(); }
     const sp = ECL.span(E).pen;
     slider.min = (sp[0] - 0.1).toFixed(4); slider.max = (sp[1] + 0.1).toFixed(4);
-    if (!place || place.kind === 'ge') place = pointPlace(S.lat, S.lon, 'ge');
+    const moved = !place || place.kind === 'ge';     // no place chosen: the point of greatest eclipse
+    if (moved) { place = pointPlace(S.lat, S.lon, 'ge'); seen = null; }
     updatePlace();
     if (!keepTime) t = circ && circ.visible ? (circ.vt !== null ? circ.vt : circ.max) : E.tm;
     t = Math.max(+slider.min, Math.min(+slider.max, t));
@@ -1034,7 +1034,12 @@ void main() {
     setPlaying(false);
     panelsDirty = true; dirty = true;
     saveState();
-    if (catOpen) markCatalog();
+    if (catOpen && moved) {
+      const inList = rowsEl.contains(document.activeElement);
+      computeSeen(); renderCatalog();
+      const b = inList && rowsEl.querySelector('button.sel');
+      if (b) b.focus({ preventScroll: true });       // the rows are new: keep the keyboard's place
+    } else if (catOpen) markCatalog();
   }
   function setPlace(p, recentre) {
     place = p; updatePlace();
@@ -1103,16 +1108,14 @@ void main() {
     $('#localNote').innerHTML = note;
     const lf = [];
     if (circ) {
-      lf.push([L().lf.here, L().hereKind[circ.kind]]);
       const vis = circ.visible && circ.vt !== null;
-      if (vis) lf.push([L().lf.mag, num(circ.vt === circ.max ? circ.mag : circ.vmag, 3)], [L().lf.hid, `${num(100 * (circ.vt === circ.max ? circ.hid : circ.vhid), 1)} %`]);
-      if (circ.c2 !== undefined) lf.push([circ.kind === 'total' ? L().lf.tot : L().lf.ring, duration((circ.c3 - circ.c2) * 3600)]);
+      if (vis) lf.push([L().lf.here, L().hereKind[circ.vkind]], [L().lf.mag, num(circ.vt === circ.max ? circ.mag : circ.vmag, 3)], [L().lf.hid, `${num(100 * (circ.vt === circ.max ? circ.hid : circ.vhid), 1)}${lang === 'fr' ? ' %' : '%'}`]);
+      if (vis && circ.vkind !== 'partial' && circ.c2 !== undefined) lf.push([circ.vkind === 'total' ? L().lf.tot : L().lf.ring, duration((circ.c3 - circ.c2) * 3600)]);
     }
     if (S.type !== 'P' && lines && lines.central.some(Boolean)) {
-      const d = ECL.toLine ? ECL.toLine(place, lines.central) : null;
-      if (d !== null && d < 3000) {
-        const c = nearestCentral();
-        lf.push([L().lf.line, `${num(d, 0)} ${L().km}${c && d >= 0.5 ? ' ' + (c > 0 ? L().north : L().south) : ''}`]);
+      const n = ECL.nearestOn(place, lines.central);
+      if (n && n.km < 3000) {
+        lf.push([L().lf.line, `${num(n.km, 0)} ${L().km}${n.km >= 0.5 ? ' ' + (n.north > 0 ? L().north : L().south) : ''}`]);
       }
     }
     $('#localFacts').innerHTML = lf.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
@@ -1138,12 +1141,6 @@ void main() {
     if (circ && circ.visible) for (const k2 of ['c1', 'c2', 'max', 'c3', 'c4']) if (circ[k2] !== undefined) j.push(`<button data-at="${circ[k2]}">${L().jump[k2]}</button>`);
     $('#jumpLocal').innerHTML = j.join(' ');
     $('#goGE').textContent = L().goGE;
-  }
-  // which side of the central line the place is: +1 north, −1 south
-  function nearestCentral() {
-    let best = null, bd = Infinity;
-    for (const p of lines.central) { if (!p) continue; const d = ECL.km(place, p); if (d < bd) { bd = d; best = p; } }
-    return best ? Math.sign(place.lat - best.lat) : 0;
   }
 
   // ---- The catalogue ----
@@ -1173,7 +1170,7 @@ void main() {
       const what = s.dur ? duration(s.dur) : `${L().ef.mag.toLowerCase()} ${num(s.mag, 3)}`;
       let here = '';
       if (c) {
-        const k = c.kind === 'partial' ? `${L().here.partial} ${num(100 * (c.vt === c.max ? c.hid : c.vhid), 0)} %` : `${L().here[c.kind]}${c.c2 !== undefined ? ' · ' + duration((c.c3 - c.c2) * 3600) : ''}`;
+        const k = c.vkind === 'partial' ? `${L().here.partial} ${num(100 * (c.vt === c.max ? c.hid : c.vhid), 0)}${lang === 'fr' ? ' %' : '%'}` : `${L().here[c.vkind]}${c.c2 !== undefined ? ' · ' + duration((c.c3 - c.c2) * 3600) : ''}`;
         here = `<span class="here">${k}</span>`;
       }
       out.push(`<button data-e="${Ec.i}" class="${Ec === E ? 'sel' : ''}${seen && !c ? ' far' : ''}"><span class="num">${esc(shortDate(Ec))}</span><span class="badge ${s.type}">${s.type}</span><span class="what">${what} · saros ${Ec.saros}${here}</span></button>`);
@@ -1233,7 +1230,7 @@ void main() {
     slowNow = '';
     if (speed <= 20 || !circ) return speed;
     const r = ECL.local(E, P, t);
-    if (r.kind === 'total' || r.kind === 'annular' || (circ.c2 !== undefined && Math.abs(t - circ.c2) < 0.004) || (circ.c3 !== undefined && Math.abs(t - circ.c3) < 0.004)) {
+    if (r.alt > ECL.H0 && (r.kind === 'total' || r.kind === 'annular' || (circ.c2 !== undefined && Math.abs(t - circ.c2) < 0.004) || (circ.c3 !== undefined && Math.abs(t - circ.c3) < 0.004))) {
       slowNow = circ.kind === 'total' ? L().slow : L().slowRing;
       return 20;
     }
@@ -1345,10 +1342,15 @@ void main() {
     view.zoom = Math.max(0.8, Math.min(40, view.zoom * Math.exp(-ev.deltaY * (ev.deltaMode ? 0.05 : 0.0015))));
     dirty = true;
   }, { passive: false });
+  let tabbing = false;                 // the focus was moved with Tab, not with the pointer
+  addEventListener('pointerdown', () => { tabbing = false; }, true);
   addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') tabbing = true;
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;       // the browser's shortcuts
     if (ev.target.closest && ev.target.closest('input, select, textarea')) { if (ev.target.type !== 'range') return; }
     if (ev.key === 'Escape') { openNotes(false); if (catOpen) openCatalog(false); return; }
-    if (ev.key === ' ') { ev.preventDefault(); playBtn.click(); }
+    // Space presses a button reached with Tab; after a click on a button, it still plays or pauses
+    if (ev.key === ' ' && !(tabbing && ev.target.closest && ev.target.closest('button'))) { ev.preventDefault(); playBtn.click(); }
     if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
       ev.preventDefault();
       jumpTo(t + (ev.key === 'ArrowRight' ? 1 : -1) * (ev.shiftKey ? 10 : 60) / 3600);
