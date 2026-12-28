@@ -3,7 +3,9 @@
 // and at greatest eclipse the same time, gamma, magnitude, place, Sun's height, path width and
 // duration, within tolerances. Then the circumstances at 34 places (tools/local-reference.json):
 // contacts, maximum, magnitude and duration computed from the topocentric positions of the Sun and
-// the Moon given by PyEphem, without the Besselian elements.
+// the Moon given by PyEphem, without the Besselian elements. Last, the curves drawn on the map: that
+// they reach the horizon, the limits' accuracy, the distance to the central line, and what is seen at
+// the ends of the path.
 //
 //   node tools/check.js            prints the largest differences; exits with 1 if one is too large
 //   node tools/check.js -v         and every eclipse
@@ -71,5 +73,80 @@ for (const r of ref) {
 }
 console.log(`${ref.length} places; largest differences with the topocentric reference:`);
 for (const k of Object.keys(LT)) if (lw[k]) console.log(`  ${k.padEnd(7)} ${lw[k][0].toFixed(3).padStart(8)}  (${lw[k][1]}; tolerance ${LT[k]})`);
+
+// The curves on the map. The central line, the limits of the path and the outlines of the shadow end
+// where the Sun is on the horizon: its height at their ends, in degrees. As the shadow is a cone, a
+// limit or an outline can fold back just above the horizon: calc.js stops at the fold, up to 0.56°
+// (60 km) early. At a limit, the edge of the umbra passes over without going further: at the
+// closest, its distance in km. Longitudes stay within 180°. Where the line stays equally far along a
+// good length, the nearest point slides along it: 0.15° for how far north of it a place is.
+const CT = { 'line end': 0.01, 'limit end': 0.6, 'outline end': 0.6, limit: 0.05, distance: 5, north: 0.15 }, cw = {};
+const cnote = (k, v, e) => { if (!cw[k] || Math.abs(v) > Math.abs(cw[k][0])) cw[k] = [v, e]; if (!(Math.abs(v) <= CT[k])) bad.push(`${e} ${k} ${v.toFixed(3)}`); };
+const height = (E, p, t) => ECL.local(E, ECL.place(p.lat, p.lon), t).alt / ECL.RAD;
+const turned = (E, what, pts) => { if (pts.some(p => p && !(Math.abs(p.lon) <= 180))) bad.push(`${E.date} ${what}: a longitude beyond 180°`); };
+let low = 0, lowPartial = 0;
+for (const E of list) {
+  const l = ECL.lines(E), sp = ECL.span(E);
+  for (const k in l) turned(E, k, l[k]);
+  turned(E, 'greatest eclipse', [ECL.summary(E)]);
+  for (const pen of [true, false]) {
+    const s = pen ? sp.pen : sp.umb;
+    for (let j = 1; s && j < 12; j++) {
+      const t = s[0] + (s[1] - s[0]) * j / 12, o = ECL.edge(E, t, 48, pen), n = o.length;
+      turned(E, 'outline', o);
+      o.forEach((p, i) => { if (p && (!o[(i + 1) % n] || !o[(i + n - 1) % n])) cnote('outline end', height(E, p, t), `${E.date} ${pen ? 'penumbra' : 'umbra'}`); });
+    }
+  }
+  for (const k of ['north', 'south']) l[k].forEach((p, i) => {
+    if (!p) return;
+    const end = !l[k][i - 1] || !l[k][i + 1], q = ECL.place(p.lat, p.lon);
+    if (end) cnote('limit end', height(E, p, p.t), `${E.date} ${k}`);
+    if (!end && i % 30) return;
+    const f = t => { const r = ECL.local(E, q, t); return r.m - r.ur; };
+    cnote('limit', f(ECL.least(f, p.t - 0.04, p.t + 0.04, 40)) * 6378, `${E.date} ${k}`);
+  });
+  if (!ECL.summary(E).central) continue;
+
+  // the central line: in one piece, in order, and its true ends, found here again
+  const c = l.central.filter(Boolean), first = l.central.indexOf(c[0]);
+  if (l.central.slice(first, first + c.length).some(p => !p)) bad.push(`${E.date} the central line is broken`);
+  if (c.some((p, i) => i && !(p.t > c[i - 1].t))) bad.push(`${E.date} the central line goes back in time`);
+  for (const p of [c[0], c[c.length - 1]]) cnote('line end', height(E, p, p.t), E.date);
+  const out = (on, off) => { for (let k = 0; k < 50; k++) { const m = (on + off) / 2; if (ECL.centre(E, m)) on = m; else off = m; } return on; };
+  const a = out(E.tm, sp.umb[0] - 0.01), z = out(E.tm, sp.umb[1] + 0.01);
+
+  // the distance to it, and how far north of it: from places all over the Earth and others close to
+  // the line, compared with the nearest of 300 points of the axis, then refined (u: the time, slowed
+  // down at both ends, where the shadow rushes)
+  const on = u => ECL.centre(E, (a + z) / 2 + (z - a) / 2 * Math.sin(u) * (1 - 1e-12)), us = [], at = [];
+  for (let j = 0; j <= 300; j++) { us.push((j / 300 - 0.5) * Math.PI); at.push(on(us[j])); }
+  const from = [];
+  for (let lat = -75; lat <= 75; lat += 30) for (let lon = -180; lon < 180; lon += 60) from.push({ lat, lon: lon + E.i % 60 });
+  for (let j = 10; j < 300; j += 40) for (const d of [-2, -0.5, 0.5, 2]) from.push({ lat: Math.max(-89, Math.min(89, at[j].lat + d)), lon: at[j].lon + d });
+  for (const q of from) {
+    let b = 0, km = Infinity;
+    at.forEach((p, j) => { const d = ECL.km(q, p); if (d < km) { km = d; b = j; } });
+    const p = on(ECL.least(u => ECL.km(q, on(u)), us[Math.max(0, b - 1)], us[Math.min(300, b + 1)], 40)), n = ECL.nearestOn(q, l.central);
+    km = Math.min(km, ECL.km(q, p));
+    cnote('distance', n.km - km, `${E.date} from ${q.lat.toFixed(1)}, ${q.lon.toFixed(1)}`);
+    if (km < 300) cnote('north', n.north - (q.lat - p.lat), `${E.date} from ${q.lat.toFixed(1)}, ${q.lon.toFixed(1)}`);
+  }
+
+  // around the ends of the path, the Sun rises or sets: total or annular is what is seen only if the
+  // Sun is up during that phase
+  for (const e of [c[0], c[c.length - 1]]) for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const q = ECL.place(Math.max(-89, Math.min(89, e.lat + 0.4 * dy)), e.lon + 3 * dx), r = ECL.circumstances(E, q);
+    if (!r || r.vt === null || r.kind === 'partial') continue;
+    let up = false;
+    for (let i = 0; i <= 20; i++) if (ECL.local(E, q, r.c2 + (r.c3 - r.c2) * i / 20).alt >= ECL.H0) up = true;
+    low++;
+    if (!up) lowPartial++;
+    if ((r.vkind !== 'partial') !== up) bad.push(`${E.date} ${q.lat.toFixed(2)}, ${q.lon.toFixed(2)}: ${r.vkind} seen, the Sun ${up ? 'up' : 'down'} in the ${r.kind} phase`);
+  }
+}
+console.log('the curves on the map; largest differences:');
+for (const k of Object.keys(CT)) console.log(`  ${k.padEnd(11)} ${cw[k][0].toFixed(3).padStart(8)}  (${cw[k][1]}; tolerance ${CT[k]})`);
+console.log(`  ${low} places in the path near sunrise or sunset; at ${lowPartial}, the Sun is down in the total or annular phase`);
+
 if (bad.length) { console.log(`${bad.length} problems:\n  ` + bad.join('\n  ')); process.exit(1); }
 console.log('everything within tolerance');

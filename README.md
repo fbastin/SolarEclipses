@@ -31,6 +31,8 @@ The Moon's radius is 0.2725076 Earth radii for the penumbra and 0.272281 for the
 
 compares every eclipse with NASA's catalogue (`tools/nasa-1901-2100.json`, read from the catalogue's pages by `tools/nasa_catalogue.py`): the same 452 eclipses, with the same type and saros series; at greatest eclipse, the time within 5 s (in Terrestrial Time, since NASA's ΔT is not PyEphem's), gamma within 0.0001, the magnitude within 0.0005, the duration within 0.7 s, the place within NASA's rounding to a degree, and the path width within 3 km where the Sun is above 30° (lower, the path crosses the ground obliquely and its width depends on how it is measured). Then, at 34 places (`tools/local-reference.json`), the contacts agree within 0.2 s, the magnitude within 0.001 and the duration of totality within 0.4 s with a calculation made straight from PyEphem's topocentric positions of the Sun and the Moon, without the Besselian elements.
 
+Last, the curves drawn on the map: the central line runs to the very points where the Sun is on the horizon, the limits of the path and the outlines of the shadow to within 0.6° of it (about 60 km); the limits are right to a few metres, and the distance from a place to the central line to about 4 km; near the ends of the path, a total or annular eclipse is announced only where the Sun is up during that phase.
+
 ## Files
 
 | File | What it is |

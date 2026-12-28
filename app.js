@@ -42,7 +42,7 @@
       jump: { c1: 'C1', c2: 'C2', max: 'Max', c3: 'C3', c4: 'C4' },
       lf: { here: 'Here', mag: 'Magnitude', hid: 'Sun hidden', tot: 'Totality', ring: 'Ring', line: 'From the central line' },
       hereKind: { total: 'total eclipse', annular: 'annular eclipse', partial: 'partial eclipse' },
-      north: 'north', south: 'south', inPath: 'inside the path', outPath: 'outside the path',
+      north: 'north', south: 'south',
       noEcl: 'No eclipse here: the Moon’s penumbra does not reach this place.',
       night: 'Here the eclipse happens at night: the Sun stays below the horizon.',
       rises: 'The Sun rises eclipsed.', sets: 'The Sun sets eclipsed.', risesSets: 'The Sun rises and sets during the eclipse.',
@@ -103,7 +103,7 @@
       jump: { c1: 'C1', c2: 'C2', max: 'Max', c3: 'C3', c4: 'C4' },
       lf: { here: 'Ici', mag: 'Grandeur', hid: 'Soleil caché', tot: 'Totalité', ring: 'Anneau', line: 'Écart à la ligne centrale' },
       hereKind: { total: 'éclipse totale', annular: 'éclipse annulaire', partial: 'éclipse partielle' },
-      north: 'au nord', south: 'au sud', inPath: 'dans la bande', outPath: 'hors de la bande',
+      north: 'au nord', south: 'au sud',
       noEcl: 'Pas d’éclipse ici : la pénombre de la Lune n’atteint pas ce lieu.',
       night: 'Ici, l’éclipse a lieu la nuit : le Soleil reste sous l’horizon.',
       rises: 'Le Soleil se lève éclipsé.', sets: 'Le Soleil se couche éclipsé.', risesSets: 'Le Soleil se lève et se couche pendant l’éclipse.',
@@ -157,6 +157,7 @@
 
   // ---- Numbers, dates and times ----
   const num = (x, d) => { const s = x.toFixed(d); return lang === 'fr' ? s.replace('.', ',').replace('-', '−') : s.replace('-', '−'); };
+  const pct = (x, d) => num(100 * x, d) + (lang === 'fr' ? ' %' : '%');
   const fmts = {};
   function fmt(kind, tz) {
     const key = `${lang}|${kind}|${tz}`;
@@ -844,7 +845,7 @@ void main() {
     ctx.fillText(clock(E, circ.c1, tz, false), X(circ.c1) - 4 * dpr, H - 4 * dpr);
     const end = clock(E, circ.c4, tz, false);
     ctx.fillText(end, Math.min(X(circ.c4), W - pr) - ctx.measureText(end).width + 4 * dpr, H - 4 * dpr);
-    ctx.fillText(lang === 'fr' ? '100 %' : '100%', pl + 2 * dpr, pt + 9 * dpr);
+    ctx.fillText(pct(1, 0), pl + 2 * dpr, pt + 9 * dpr);
     if (t >= a && t <= z) {
       const x = X(t), h = ECL.local(E, P, t).hid;
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr;
@@ -1109,7 +1110,7 @@ void main() {
     const lf = [];
     if (circ) {
       const vis = circ.visible && circ.vt !== null;
-      if (vis) lf.push([L().lf.here, L().hereKind[circ.vkind]], [L().lf.mag, num(circ.vt === circ.max ? circ.mag : circ.vmag, 3)], [L().lf.hid, `${num(100 * (circ.vt === circ.max ? circ.hid : circ.vhid), 1)}${lang === 'fr' ? ' %' : '%'}`]);
+      if (vis) lf.push([L().lf.here, L().hereKind[circ.vkind]], [L().lf.mag, num(circ.vt === circ.max ? circ.mag : circ.vmag, 3)], [L().lf.hid, pct(circ.vt === circ.max ? circ.hid : circ.vhid, 1)]);
       if (vis && circ.vkind !== 'partial' && circ.c2 !== undefined) lf.push([circ.vkind === 'total' ? L().lf.tot : L().lf.ring, duration((circ.c3 - circ.c2) * 3600)]);
     }
     if (S.type !== 'P' && lines && lines.central.some(Boolean)) {
@@ -1170,7 +1171,7 @@ void main() {
       const what = s.dur ? duration(s.dur) : `${L().ef.mag.toLowerCase()} ${num(s.mag, 3)}`;
       let here = '';
       if (c) {
-        const k = c.vkind === 'partial' ? `${L().here.partial} ${num(100 * (c.vt === c.max ? c.hid : c.vhid), 0)}${lang === 'fr' ? ' %' : '%'}` : `${L().here[c.vkind]}${c.c2 !== undefined ? ' · ' + duration((c.c3 - c.c2) * 3600) : ''}`;
+        const k = c.vkind === 'partial' ? `${L().here.partial} ${pct(c.vt === c.max ? c.hid : c.vhid, 0)}` : `${L().here[c.vkind]}${c.c2 !== undefined ? ' · ' + duration((c.c3 - c.c2) * 3600) : ''}`;
         here = `<span class="here">${k}</span>`;
       }
       out.push(`<button data-e="${Ec.i}" class="${Ec === E ? 'sel' : ''}${seen && !c ? ' far' : ''}"><span class="num">${esc(shortDate(Ec))}</span><span class="badge ${s.type}">${s.type}</span><span class="what">${what} · saros ${Ec.saros}${here}</span></button>`);
